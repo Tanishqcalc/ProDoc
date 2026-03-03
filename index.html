@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProDoc — Professional PDF Toolkit</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:'Inter',sans-serif;
+background:#0b1220;
+color:#e5e7eb;
+}
+
+/* HERO */
+.hero{
+height:90vh;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+text-align:center;
+background:radial-gradient(circle at top left,#1e3a8a,#0b1220 60%);
+padding:20px;
+}
+
+.hero h1{
+font-size:48px;
+margin-bottom:10px;
+}
+
+.hero p{
+opacity:0.7;
+max-width:600px;
+}
+
+.cta{
+margin-top:30px;
+background:linear-gradient(90deg,#00c6ff,#0072ff);
+border:none;
+padding:14px 30px;
+border-radius:10px;
+font-weight:600;
+color:white;
+cursor:pointer;
+}
+
+.cta:hover{opacity:0.9}
+
+/* DASHBOARD */
+.dashboard{
+display:flex;
+min-height:100vh;
+}
+
+.sidebar{
+width:240px;
+background:#111827;
+padding:25px 15px;
+border-right:1px solid rgba(255,255,255,0.05);
+}
+
+.brand{
+font-weight:700;
+font-size:20px;
+margin-bottom:30px;
+}
+
+.side-btn{
+width:100%;
+background:none;
+border:none;
+color:#9ca3af;
+padding:10px;
+text-align:left;
+border-radius:8px;
+cursor:pointer;
+margin-bottom:6px;
+}
+
+.side-btn:hover{
+background:#1f2937;
+color:white;
+}
+
+.content{
+flex:1;
+padding:40px;
+}
+
+.section{display:none;}
+.section.active{display:block;}
+
+.card{
+background:#1f2937;
+padding:25px;
+border-radius:16px;
+margin-bottom:20px;
+}
+
+.card h3{margin-top:0}
+
+input{
+width:100%;
+padding:10px;
+margin-top:8px;
+border-radius:8px;
+border:none;
+background:#111827;
+color:white;
+}
+
+.action{
+background:linear-gradient(90deg,#00c6ff,#0072ff);
+border:none;
+padding:10px 20px;
+border-radius:8px;
+margin-top:12px;
+cursor:pointer;
+color:white;
+font-weight:600;
+}
+
+footer{
+text-align:center;
+padding:20px;
+opacity:0.5;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LANDING -->
+<section class="hero">
+<h1>ProDoc</h1>
+<p>Fast. Private. Professional PDF tools directly in your browser. No uploads. No ads.</p>
+<button class="cta" onclick="scrollToApp()">Launch App</button>
+</section>
+
+<!-- DASHBOARD -->
+<div id="app" class="dashboard">
+<div class="sidebar">
+<div class="brand">ProDoc</div>
+<button class="side-btn" onclick="showTab('manage')">PDF Management</button>
+<button class="side-btn" onclick="showTab('edit')">Editing</button>
+<button class="side-btn" onclick="showTab('convert')">Conversion</button>
+<button class="side-btn" onclick="showTab('security')">Security</button>
+</div>
+
+<div class="content">
+
+<div id="manage" class="section active">
+<div class="card">
+<h3>Merge PDFs</h3>
+<input type="file" id="mergeInput" multiple accept="application/pdf">
+<button class="action" onclick="mergePDF()">Merge</button>
+</div>
+
+<div class="card">
+<h3>Split PDF</h3>
+<input type="file" id="splitInput" accept="application/pdf">
+<button class="action" onclick="splitPDF()">Split</button>
+</div>
+</div>
+
+<div id="edit" class="section">
+<div class="card">
+<h3>Rotate Pages</h3>
+<input type="file" id="rotateInput" accept="application/pdf">
+<input type="number" id="rotateDeg" placeholder="90 / 180 / 270">
+<button class="action" onclick="rotatePages()">Rotate</button>
+</div>
+</div>
+
+<div id="convert" class="section">
+<div class="card">
+<h3>Images to PDF</h3>
+<input type="file" id="imgInput" multiple accept="image/*">
+<button class="action" onclick="imagesToPDF()">Convert</button>
+</div>
+</div>
+
+<div id="security" class="section">
+<div class="card">
+<h3>Password Protect</h3>
+<input type="file" id="secureInput" accept="application/pdf">
+<input type="text" id="passwordInput" placeholder="Enter password">
+<button class="action" onclick="protectPDF()">Protect</button>
+</div>
+</div>
+
+</div>
+</div>
+
+<footer>© 2026 ProDoc — Browser Based PDF Toolkit</footer>
+
+<script>
+function scrollToApp(){
+document.getElementById("app").scrollIntoView({behavior:"smooth"});
+}
+
+function showTab(id){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+async function mergePDF(){
+const files=mergeInput.files;
+const merged=await PDFLib.PDFDocument.create();
+for(let f of files){
+const pdf=await PDFLib.PDFDocument.load(await f.arrayBuffer());
+const pages=await merged.copyPages(pdf,pdf.getPageIndices());
+pages.forEach(p=>merged.addPage(p));
+}
+save(merged,"merged.pdf");
+}
+
+async function splitPDF(){
+const pdf=await PDFLib.PDFDocument.load(await splitInput.files[0].arrayBuffer());
+const zip=new JSZip();
+for(let i=0;i<pdf.getPageCount();i++){
+const newPdf=await PDFLib.PDFDocument.create();
+const [page]=await newPdf.copyPages(pdf,[i]);
+newPdf.addPage(page);
+zip.file("page_"+(i+1)+".pdf",await newPdf.save());
+}
+zip.generateAsync({type:"blob"}).then(b=>download(b,"split.zip"));
+}
+
+async function rotatePages(){
+const pdf=await PDFLib.PDFDocument.load(await rotateInput.files[0].arrayBuffer());
+pdf.getPages().forEach(p=>p.setRotation(PDFLib.degrees(parseInt(rotateDeg.value))));
+save(pdf,"rotated.pdf");
+}
+
+async function imagesToPDF(){
+const pdf=await PDFLib.PDFDocument.create();
+for(let f of imgInput.files){
+const imgBytes=await f.arrayBuffer();
+let img=f.type==="image/jpeg"?await pdf.embedJpg(imgBytes):await pdf.embedPng(imgBytes);
+const page=pdf.addPage([img.width,img.height]);
+page.drawImage(img,{x:0,y:0,width:img.width,height:img.height});
+}
+save(pdf,"images.pdf");
+}
+
+async function protectPDF(){
+const pdf=await PDFLib.PDFDocument.load(await secureInput.files[0].arrayBuffer());
+pdf.encrypt({userPassword:passwordInput.value});
+save(pdf,"protected.pdf");
+}
+
+function save(pdf,name){
+pdf.save().then(bytes=>download(new Blob([bytes],{type:"application/pdf"}),name));
+}
+
+function download(blob,name){
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download=name;
+a.click();
+}
+</script>
+
+</body>
+</html>
